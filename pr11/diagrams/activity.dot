@@ -1,0 +1,41 @@
+digraph G {
+    graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.31, splines=polyline]
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+          color="#2F5597", fillcolor="#EAF2F8", margin="0.13,0.07"]
+    edge [fontname="Arial", fontsize=11, color="#46566B", arrowsize=0.75]
+
+    start [label="Начало", shape=oval, fillcolor="#E2F0D9", color="#548235"]
+    end [label="Завершение", shape=oval, fillcolor="#E2F0D9", color="#548235"]
+    n1 [label="Открыть UTF-8-файл\nв try-with-resources"]
+    n2 [label="Файл открыт?", shape=diamond, fillcolor="#FFF2CC"]
+    header [label="Пропустить заголовок  [R1]"]
+    n3 [label="Читать следующую строку"]
+    n4 [label="Есть строка?", shape=diamond, fillcolor="#FFF2CC"]
+    skip [label="Пустая строка\nили комментарий?", shape=diamond, fillcolor="#FFF2CC"]
+    n5 [label="Разделить по «;» и создать ClientDraft  [R2]\nЕсли ИНН уже есть, дополнить пустые поля  [R8]\nПроверить итоговый черновик  [R3–R4]"]
+    n6 [label="Строка корректна?", shape=diamond, fillcolor="#FFF2CC"]
+    n7 [label="Подготовить Client к сохранению,\nучесть принятую строку и поля обновления"]
+    n8 [label="Добавить ImportError\nс номером строки и причиной  [R5]"]
+    n9 [label="Закрыть файл, сохранить Client в репозиторий\nи вернуть ImportResult"]
+    n10 [label="Передать IOException  [R7]", fillcolor="#FCE4D6", color="#C65911"]
+    next [shape=point, label="", width=0.08, color="#46566B", fillcolor="#46566B"]
+
+    start -> n1 -> n2
+    n2 -> header [label="да"]
+    n2 -> n10 [label="нет"]
+    {rank=same; n2; n10}
+    header -> n3 -> n4
+    n4 -> skip [label="да"]
+    n4 -> n9 [label="нет"]
+    {rank=same; n4; n9}
+    n9 -> end
+    skip -> n5 [label="нет"]
+    skip -> n3 [label="да", constraint=false]
+    n5 -> n6
+    n6 -> n7 [label="да"]
+    n6 -> n8 [label="нет"]
+    {rank=same; n7; n8}
+    n7 -> next [arrowhead=none]
+    n8 -> next [arrowhead=none]
+    next -> n3 [label="Следующая строка  [R6]", constraint=false, color="#2F5597"]
+}
