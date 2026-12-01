@@ -1,0 +1,24 @@
+inn;name;email;expected
+# Исходные четыре строки из архива преподавателя
+7701234567;Alpha LLC;office@alpha.ru;OK
+123;Bad Inn;bad@example.com;ERR:10 или 12 цифр
+781234567890;Beta Inc;info@beta.com;OK
+7700000000;No Mail;wrongmail;ERR:должен содержать @
+# Базовые правила R1–R8
+1234567890;Иван Иванов;ivan@example.com;OK
+123456789012;Петрова Анна;anna@example.com;OK
+9876543210;Сидоров Пётр;petr@example.com;OK
+12345678901;Короткий ИНН;short@example.com;ERR:10 или 12 цифр
+12345abc90;Буквы ИНН;letters@example.com;ERR:только цифры
+1234567890;Без Собаки;no_at_sign;ERR:должен содержать @
+1234567890;Пустой Email;@example.com;ERR:пустая левая часть
+1234567890;Дубль ИНН;ivan2@example.com;OK
+1234567890;Только Два Поля;ERR:ожидается 3 поля
+
+5555555555;После Ошибки;after@example.com;OK
+# Вариант 18: частичные обновления
+1234567890;Иван Соколов;;OK
+1234567890;;ivan3@example.com;OK
+1234567890;Имя не сохранится;broken-email;ERR:должен содержать @
+1234567890;;;OK
+9999999999;Новый клиент без email;;ERR:должен содержать @

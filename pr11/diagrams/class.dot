@@ -1,0 +1,28 @@
+digraph C {
+    graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.27, ranksep=0.57]
+    node [shape=record, style=filled, fontname="Arial", fontsize=13, color="#2F5597",
+          fillcolor="#F7FBFF", margin="0.10,0.06"]
+    edge [fontname="Arial", fontsize=10, color="#46566B", arrowsize=0.75]
+
+    self [label="{SelfCheck|+ main(args): void\l- runUnitChecks(): void\l- runDataDriven(sample): void\l- runInteractive(): void\l}"]
+    i [label="{ClientImporter|- parser: ClientCsvParser\l- validator: ClientValidator\l- repository: ClientRepository\l|+ importFile(path): ImportResult\l+ addMergedFields(result): int\l- importRow(line, lineNumber, clients, result): void\l}"]
+    p [label="{ClientCsvParser|+ parse(line, lineNumber): ClientDraft\l~ parse(line): ClientDraft\l}"]
+    v [label="{ClientValidator|+ validate(draft): List\<String\>\l}"]
+    r [label="{ClientRepository|- clientsByInn: Map\<String, Client\>\l|+ save(client): void\l+ findByInn(inn): Client\l}"]
+    res [label="{ImportResult|- accepted: int\l- mergedFields: int\l- errors: List\<ImportError\>\l|+ accepted(): int\l+ rejected(): int\l+ errors(): List\<ImportError\>\l+ addAccepted(): void\l+ addError(error): void\l~ recordMergedFields(count): void\l~ mergedFields(): int\l}", fillcolor="#EAF5EB"]
+    d [label="{«record» ClientDraft|inn: String\lname: String\lemail: String\l}", fillcolor="#EAF5EB"]
+    c [label="{«record» Client|inn: String\lname: String\lemail: String\l}", fillcolor="#EAF5EB"]
+    e [label="{«record» ImportError|lineNumber: int\lmessage: String\l}", fillcolor="#FCEEE7"]
+
+    self -> i [label="запускает", style=dashed]
+    i -> p [label="разбирает", arrowtail=odiamond, dir=both]
+    i -> v [label="проверяет", arrowtail=odiamond, dir=both]
+    i -> r [label="сохраняет", arrowtail=odiamond, dir=both]
+    i -> res [label="возвращает", style=dashed, arrowhead=open]
+    {rank=same; p; v; r; res}
+    p -> d [label="создаёт", style=dashed]
+    v -> d [label="читает", style=dashed]
+    r -> c [label="хранит"]
+    res -> e [label="хранит"]
+    {rank=same; d; c; e}
+}
