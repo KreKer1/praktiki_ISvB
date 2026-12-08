@@ -1,0 +1,26 @@
+type;recipient;message
+# expected=OK
+EMAIL;user@example.com;Meeting moved
+# expected=OK
+SMS;+79990000000;Code 1234
+# expected=OK
+INTERNAL;u-100;Task updated
+# expected=FAIL
+EMAIL;user;Bad email without at
+# expected=FAIL
+SMS;89990000000;Bad phone without plus
+# expected=FAIL
+INTERNAL;;Empty recipient
+# expected=FAIL
+EMAIL;admin@example.com;
+# expected=OK
+EMAIL;boss@example.com;System notification
+# Вариант 18
+# expected=OK
+EMAIL;+79991112233;Резервная доставка
+# expected=FAIL
+EMAIL;+79991112x33;Неверный телефон
+# expected=OK
+EMAIL;a@example.com;Прямая доставка
+# expected=FAIL
+EMAIL;+123;Короткий номер

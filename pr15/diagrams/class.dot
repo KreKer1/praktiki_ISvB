@@ -1,0 +1,14 @@
+digraph Classes {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    service [label="{NotificationService|factory: ChannelFactory\l|notify(request)\ltryChannel(request)\l}"];
+    factory [label="{ChannelFactory|get(type)\l}"];
+    channel [label="{NotificationChannel «interface»|supports(request)\lsend(request)\l}"];
+    mail [label="EmailChannel"]; sms [label="SmsChannel"]; internal [label="InternalChannel"];
+    req [label="{NotificationRequest «record»|type: ChannelType\lrecipient, message: String\l}"];
+    res [label="{NotificationResult «record»|success: boolean\ldetails: String\l}"];
+    test [label="{SelfCheck|addEmailFallbackCount(result)\lunitTests(), readCsv(path)\l}"];
+    test -> service [style=dashed]; service -> factory; factory -> channel [label="создаёт"]; service -> channel [label="вызывает"]; channel -> req [style=dashed]; channel -> res [style=dashed];
+    {rank=same; mail; sms; internal} mail -> channel [arrowhead=empty,style=dashed]; sms -> channel [arrowhead=empty,style=dashed]; internal -> channel [arrowhead=empty,style=dashed];
+}

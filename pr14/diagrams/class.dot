@@ -1,0 +1,10 @@
+digraph Classes {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    data [label="{EmployeePerformance «record»|salary: double\lkpiPercent: double\lrating: int\lyears: int\l}"];
+    calc [label="{BonusCalculator|calculate(employee): double\l}"];
+    junit [label="{BonusCalculatorTest|boundaryAtEightyPercent(...)\lnegativeSalaryMustBeRejected()\lseniorityBoundary(...)\lrateCompositionTest()\laddFullBonusTest()\l}"];
+    self [label="{SelfCheck|unitTests()\lreadCsv(path)\lmain(args)\l}"];
+    {rank=same; junit; self} junit -> calc [label="JUnit 5"]; self -> calc [label="javac"]; calc -> data [label="читает"];
+}

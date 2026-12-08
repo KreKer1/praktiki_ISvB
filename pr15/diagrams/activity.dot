@@ -1,0 +1,7 @@
+digraph Activity {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=box, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    s [label="Получить запрос",shape=oval]; valid [label="Указан тип и заполнено\nсообщение?",shape=diamond]; fail [label="Вернуть ошибку ввода"]; first [label="Получить канал из фабрики\nsupports → send или ошибка"]; retry [label="EMAIL завершился\nнеудачей?",shape=diamond]; done [label="Вернуть первый результат"]; sms [label="Получить SMS из фабрики\nпередать те же адрес и текст"]; supported [label="SMS принимает адрес?",shape=diamond]; send [label="Вызвать send"]; bad [label="Ошибка адреса"]; result [label="Вернуть результат SMS\nс отметкой EMAIL→SMS"];
+    s -> valid; valid -> fail [label="нет"]; valid -> first [label="да"]; first -> retry; retry -> done [label="нет"]; retry -> sms [label="да"]; sms -> supported; supported -> send [label="да"]; supported -> bad [label="нет"]; send -> result; bad -> result;
+}

@@ -1,0 +1,10 @@
+digraph Classes {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    booking [label="{Booking «record»|id, roomId: String\lstart, end: LocalDateTime\l|duration(): Duration\l}"];
+    repo [label="{BookingRepository|data: List\<Booking\>\l|save(booking)\lfindByRoom(room)\l}"];
+    service [label="{BookingService|repo: BookingRepository\lMIN_DURATION, MAX_DURATION\l|book(id, room, start, end, now)\lisAvailable(room, start, end)\lfindConflict(room, start, end)\loverlaps(booking, start, end)\laddShortestBooking(room)\l}"];
+    tests [label="{SelfCheck|unitTests()\lreadCsv(path)\lmain(args)\l}"];
+    tests -> service [style=dashed,label="проверяет"]; service -> repo [label="1"]; repo -> booking [label="0..*"];
+}

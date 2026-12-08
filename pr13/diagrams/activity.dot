@@ -1,0 +1,16 @@
+digraph Activity {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=box, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    s [label="Комната, начало, конец, now", shape=oval];
+    v [label="Конец позже начала?\nОт 15 минут до 4 часов?\nНачало не в прошлом?",shape=diamond];
+    err [label="Ошибка R1, R2 или R5"];
+    loop [label="Есть следующая бронь\nэтой комнаты?",shape=diamond];
+    cross [label="Интервалы пересекаются?",shape=diamond];
+    conflict [label="Ошибка R3 с номером брони"];
+    save [label="Сохранить и вернуть Booking"];
+    s -> v; v -> err [label="нет"]; v -> loop [label="да"];
+    loop -> cross [label="да"]; cross -> conflict [label="да"]; cross -> loop [label="нет"];
+    loop -> save [label="нет"];
+    subgraph cluster_short { label="addShortestBooking(room)"; q [label="Найти брони комнаты"]; m [label="Запомнить первую бронь\nминимальной длительности"]; r [label="Вернуть Optional"]; q -> m -> r; }
+}

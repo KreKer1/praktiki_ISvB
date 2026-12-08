@@ -1,0 +1,7 @@
+digraph Activity {
+    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
+    node [shape=box, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
+    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
+    start [label="Выбрать одно правило",shape=oval]; cases [label="Выбрать границу\nKPI 79,99 / 80,00; стаж 15 / 16"]; test [label="Написать тест и указать\nожидаемую сумму или исключение"]; red [label="Тест выявил дефект?",shape=diamond]; better [label="Проверить исходные данные\nи ожидаемое значение"]; fix [label="Исправить calculate"]; run [label="Запустить mvn test\nи addFullBonusTest"]; green [label="Все проверки прошли?",shape=diamond]; more [label="Остались правила?",shape=diamond]; end [label="Завершить проверку",shape=oval];
+    start -> cases -> test -> red; red -> better [label="нет"]; better -> test; red -> fix [label="да"]; fix -> run -> green; green -> fix [label="нет"]; green -> more [label="да"]; more -> cases [label="да"]; more -> end [label="нет"];
+}
