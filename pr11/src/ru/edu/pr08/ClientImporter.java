@@ -9,15 +9,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+// Импортирует клиентов
 public class ClientImporter {
     private final ClientCsvParser parser = new ClientCsvParser();
     private final ClientValidator validator = new ClientValidator();
     private final ClientRepository repository;
 
+    // Сохраняет репозиторий
     public ClientImporter(ClientRepository repository) {
         this.repository = repository;
     }
 
+    // Импортирует файл
     public ImportResult importFile(Path path) throws IOException {
         ImportResult result = new ImportResult();
         // Храним карточки в порядке обработки. Запишем их после чтения всего файла.
@@ -40,6 +43,7 @@ public class ClientImporter {
         return result;
     }
 
+    // Обрабатывает строку
     private void importRow(String line, int lineNumber,
                            Map<String, Client> clientsFromFile, ImportResult result) {
         ClientDraft draft;
@@ -54,46 +58,26 @@ public class ClientImporter {
         }
 
         String inn = draft.inn();
-        Client oldClient = clientsFromFile.get(inn);
-        if (oldClient == null) {
-            oldClient = repository.findByInn(inn);
-        }
-
-        String name = draft.name();
-        String email = draft.email();
-        int mergedFields = 0;
-        if (oldClient != null) {
-            // Вариант 18. Пустое поле оставляет прежнее значение.
-            if (name.isEmpty()) {
-                name = oldClient.name();
-            } else {
-                mergedFields++;
-            }
-            if (email.isEmpty()) {
-                email = oldClient.email();
-            } else {
-                mergedFields++;
-            }
-        }
-
-        ClientDraft checkedDraft = new ClientDraft(inn, name, email);
-        List<String> errors = validator.validate(checkedDraft);
+        List<String> errors = validator.validate(draft);
         if (!errors.isEmpty()) {
             result.addError(new ImportError(lineNumber, String.join(", ", errors)));
             return;
         }
 
-        // Обновляем карточку и счётчики только после успешной проверки.
-        Client client = new Client(inn, name, email);
-        clientsFromFile.put(inn, client);
+        // Вариант 21. Сохраняем первую корректную карточку для каждого ИНН.
+        if (clientsFromFile.containsKey(inn) || repository.findByInn(inn) != null) {
+            result.skipDuplicate(inn);
+            return;
+        }
+        clientsFromFile.put(inn, new Client(inn, draft.name(), draft.email()));
         result.addAccepted();
-        result.recordMergedFields(mergedFields);
     }
 
     /**
-     * Возвращает число непустых полей, применённых при успешных обновлениях по ИНН.
+     * Каждый пропуск даёт один ИНН в порядке чтения файла.
+     * @return неизменяемая копия списка пропусков данного импорта
      */
-    public int addMergedFields(ImportResult result) {
-        return result.mergedFields();
+    public List<String> addSkippedDuplicates(ImportResult r) {
+        return r.skippedDuplicates();
     }
 }

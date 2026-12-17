@@ -1,8 +1,11 @@
 package ru.edu.pr11;
 
+// Премии сотрудников
 public class BonusCalculator {
+    // Расчёт премии
     public double calculate(EmployeePerformance employee) {
-        if (!Double.isFinite(employee.salary()) || employee.salary() < 0) {
+        double salary = employee.salary();
+        if (salary < 0 || !Double.isFinite(salary)) {
             throw new IllegalArgumentException("Зарплата должна быть неотрицательным числом");
         }
         double kpi = employee.kpiPercent();
@@ -17,7 +20,7 @@ public class BonusCalculator {
         }
 
         double rate = 0.05;
-        if (kpi >= 80) {
+        if (kpi >= 85) {
             rate = 0.15;
         }
         if (employee.rating() == 5) {
@@ -26,9 +29,14 @@ public class BonusCalculator {
         if (employee.years() > 5) {
             rate += 0.02;
         }
-        if (employee.years() > 15) {
-            rate += 0.03;
+        return salary * rate;
+    }
+
+    // Ограничение применяется только при явной передаче лимита.
+    public double calculate(EmployeePerformance employee, double maxCap) {
+        if (!Double.isFinite(maxCap) || maxCap < 0) {
+            throw new IllegalArgumentException("Лимит должен быть конечным и неотрицательным");
         }
-        return employee.salary() * rate;
+        return Math.min(calculate(employee), maxCap);
     }
 }

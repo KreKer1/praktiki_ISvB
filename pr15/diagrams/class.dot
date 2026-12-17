@@ -1,14 +1,17 @@
-digraph Classes {
-    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
-    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
-    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
-    service [label="{NotificationService|factory: ChannelFactory\l|notify(request)\ltryChannel(request)\l}"];
-    factory [label="{ChannelFactory|get(type)\l}"];
-    channel [label="{NotificationChannel «interface»|supports(request)\lsend(request)\l}"];
-    mail [label="EmailChannel"]; sms [label="SmsChannel"]; internal [label="InternalChannel"];
-    req [label="{NotificationRequest «record»|type: ChannelType\lrecipient, message: String\l}"];
-    res [label="{NotificationResult «record»|success: boolean\ldetails: String\l}"];
-    test [label="{SelfCheck|addEmailFallbackCount(result)\lunitTests(), readCsv(path)\l}"];
-    test -> service [style=dashed]; service -> factory; factory -> channel [label="создаёт"]; service -> channel [label="вызывает"]; channel -> req [style=dashed]; channel -> res [style=dashed];
-    {rank=same; mail; sms; internal} mail -> channel [arrowhead=empty,style=dashed]; sms -> channel [arrowhead=empty,style=dashed]; internal -> channel [arrowhead=empty,style=dashed];
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.52, fontname="Arial", fontsize=14];
+ node [shape=record, style="filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
+
+ test [label="{SelfCheck|+ addInternalFallbackCount(r): int\l− unitTests(), readCsv(path)\l}"];
+ svc [label="{NotificationService|− factory: ChannelFactory\l|+ notify(request): NotificationResult\l− tryChannel(request): NotificationResult\l}",fillcolor="#E1F2EC"];
+ fact [label="{ChannelFactory|+ get(type): NotificationChannel\l}"];
+ c [label="{«interface» NotificationChannel|+ supports(request): boolean\l+ send(request): NotificationResult\l}"];
+ a [label="InternalChannel"]; b [label="EmailChannel"]; d [label="SmsChannel"];
+ q [label="{«record» NotificationRequest|type: ChannelType\lrecipient, message: String\l}"];
+ r [label="{«record» NotificationResult|success: boolean\ldetails: String\lprimary, fallback: NotificationResult\l|+ internalFallback(first, second)\l}",fillcolor="#E1F2EC"];
+ en [label="{«enum» ChannelType|EMAIL, SMS, INTERNAL}"];
+ test -> svc [style=dashed]; svc -> fact; svc -> c [label="вызывает"]; fact -> c [label="создаёт",style=dashed]; c -> a [style=dashed,dir=back,arrowtail=empty]; c -> b [dir=back,arrowtail=empty,style=dashed]; c -> d [dir=back,arrowtail=empty,style=dashed];
+ c -> q [style=dashed,label="принимает"]; c -> r [style=dashed,label="возвращает"]; q -> en; {rank=same;a;b;d} b -> r [style=invis]; a -> q [style=invis];
+
 }

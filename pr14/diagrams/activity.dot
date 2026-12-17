@@ -1,7 +1,14 @@
-digraph Activity {
-    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
-    node [shape=box, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
-    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
-    start [label="Выбрать одно правило",shape=oval]; cases [label="Выбрать границу\nKPI 79,99 / 80,00; стаж 15 / 16"]; test [label="Написать тест и указать\nожидаемую сумму или исключение"]; red [label="Тест выявил дефект?",shape=diamond]; better [label="Проверить исходные данные\nи ожидаемое значение"]; fix [label="Исправить calculate"]; run [label="Запустить mvn test\nи addFullBonusTest"]; green [label="Все проверки прошли?",shape=diamond]; more [label="Остались правила?",shape=diamond]; end [label="Завершить проверку",shape=oval];
-    start -> cases -> test -> red; red -> better [label="нет"]; better -> test; red -> fix [label="да"]; fix -> run -> green; green -> fix [label="нет"]; green -> more [label="да"]; more -> cases [label="да"]; more -> end [label="нет"];
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.32, fontname="Arial", fontsize=14];
+ node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
+
+ s [label="Выбрать правило расчёта",shape=oval, fillcolor="#E1F2EC"]; a [label="Выбрать случай: оклад −1 / 0,\nрейтинг 1 / 5 / 6, стаж 5 / 6"];
+ b [label="Написать тест с ожидаемой\nсуммой или исключением"]; c [label="Тест выявил дефект?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ d [label="Уточнить входные данные\nи ожидаемый результат"]; e [label="Исправить calculate"];
+ k [label="Проверить KPI\n84,99 / 85,00 / 85,01"]; m [label="Вызвать addMaxCapTest\nдля четырёх лимитов"];
+ f [label="Выполнить mvn test"]; g [label="Все тесты прошли?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ h [label="Остались случаи?",shape=diamond, style=filled, fillcolor="#FFF4DC"]; z [label="Завершить проверку",shape=oval, fillcolor="#E1F2EC"];
+ s -> a -> b -> c; c -> d [label="нет"]; d -> b; c -> e [label="да"]; e -> k; e -> m; k -> f; m -> f; f -> g; g -> e [label="нет"]; g -> h [label="да"]; h -> a [label="да"]; h -> z [label="нет"]; {rank=same;c;d}
+
 }

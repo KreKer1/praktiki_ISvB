@@ -3,7 +3,9 @@ package ru.edu.pr08;
 import java.util.ArrayList;
 import java.util.List;
 
+// Проверяет поля
 public class ClientValidator {
+    // Проверяет черновик
     public List<String> validate(ClientDraft draft) {
         List<String> errors = new ArrayList<>();
         String inn = draft.inn();
@@ -40,6 +42,7 @@ public class ClientValidator {
         return List.copyOf(errors);
     }
 
+    // Проверяет цифры
     private boolean hasOnlyDigits(String text) {
         if (text.isEmpty()) {
             return false;

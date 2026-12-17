@@ -1,28 +1,19 @@
-digraph C {
-    graph [rankdir=TB, bgcolor="white", pad=0.2, nodesep=0.27, ranksep=0.57]
-    node [shape=record, style=filled, fontname="Arial", fontsize=13, color="#2F5597",
-          fillcolor="#F7FBFF", margin="0.10,0.06"]
-    edge [fontname="Arial", fontsize=10, color="#46566B", arrowsize=0.75]
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.52, fontname="Arial", fontsize=14];
+ node [shape=record, style="filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
 
-    self [label="{SelfCheck|+ main(args): void\l- runUnitChecks(): void\l- runDataDriven(sample): void\l- runInteractive(): void\l}"]
-    i [label="{ClientImporter|- parser: ClientCsvParser\l- validator: ClientValidator\l- repository: ClientRepository\l|+ importFile(path): ImportResult\l+ addMergedFields(result): int\l- importRow(line, lineNumber, clients, result): void\l}"]
-    p [label="{ClientCsvParser|+ parse(line, lineNumber): ClientDraft\l~ parse(line): ClientDraft\l}"]
-    v [label="{ClientValidator|+ validate(draft): List\<String\>\l}"]
-    r [label="{ClientRepository|- clientsByInn: Map\<String, Client\>\l|+ save(client): void\l+ findByInn(inn): Client\l}"]
-    res [label="{ImportResult|- accepted: int\l- mergedFields: int\l- errors: List\<ImportError\>\l|+ accepted(): int\l+ rejected(): int\l+ errors(): List\<ImportError\>\l+ addAccepted(): void\l+ addError(error): void\l~ recordMergedFields(count): void\l~ mergedFields(): int\l}", fillcolor="#EAF5EB"]
-    d [label="{«record» ClientDraft|inn: String\lname: String\lemail: String\l}", fillcolor="#EAF5EB"]
-    c [label="{«record» Client|inn: String\lname: String\lemail: String\l}", fillcolor="#EAF5EB"]
-    e [label="{«record» ImportError|lineNumber: int\lmessage: String\l}", fillcolor="#FCEEE7"]
+ self [label="{SelfCheck|+ main(args)\l− runDataDriven(path)\l}"];
+ i [label="{ClientImporter|+ importFile(path): ImportResult\l− importRow(line, number, map, result)\l+ addSkippedDuplicates(r): List\<String\>\l}",fillcolor="#E1F2EC"];
+ parser [label="{ClientCsvParser|+ parse(line, number)\l~ parse(line)\l}"];
+ validator [label="{ClientValidator|+ validate(draft)\l− hasOnlyDigits(text)\l}"];
+ draft [label="{«record» ClientDraft|inn, name, email: String\l}"];
+ repo [label="{ClientRepository|− clientsByInn: Map\l|+ findByInn(inn)\l+ save(client)\l}"];
+ client [label="{«record» Client|inn, name, email: String\l}"];
+ result [label="{ImportResult|− accepted: int\l− errors: List\<ImportError\>\l− skippedDuplicates: List\<String\>\l|+ accepted(), rejected()\l+ errors(), skippedDuplicates()\l~ skipDuplicate(inn)\l}",fillcolor="#E1F2EC"];
+ error [label="{«record» ImportError|lineNumber: int\lmessage: String\l}"];
+ self -> i [style=dashed,label="проверяет"]; i -> parser; i -> validator; parser -> draft [style=dashed,label="создаёт"]; validator -> draft [style=dashed,label="читает"];
+ i -> repo [label="запись"]; repo -> client [label="0..*"]; i -> result [style=dashed,label="возвращает"]; result -> error [label="0..*"];
+ {rank=same; parser; validator} {rank=same; result; repo} draft -> result [style=invis]; draft -> repo [style=invis];
 
-    self -> i [label="запускает", style=dashed]
-    i -> p [label="разбирает", arrowtail=odiamond, dir=both]
-    i -> v [label="проверяет", arrowtail=odiamond, dir=both]
-    i -> r [label="сохраняет", arrowtail=odiamond, dir=both]
-    i -> res [label="возвращает", style=dashed, arrowhead=open]
-    {rank=same; p; v; r; res}
-    p -> d [label="создаёт", style=dashed]
-    v -> d [label="читает", style=dashed]
-    r -> c [label="хранит"]
-    res -> e [label="хранит"]
-    {rank=same; d; c; e}
 }

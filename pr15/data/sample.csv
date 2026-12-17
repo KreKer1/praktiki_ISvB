@@ -15,12 +15,17 @@ INTERNAL;;Empty recipient
 EMAIL;admin@example.com;
 # expected=OK
 EMAIL;boss@example.com;System notification
-# Вариант 18
+# Вариант 21. Сбой моделируется только в SelfCheck.
 # expected=OK
-EMAIL;+79991112233;Резервная доставка
-# expected=FAIL
-EMAIL;+79991112x33;Неверный телефон
+INTERNAL;user@example.com;Обычная доставка
+# fail=INTERNAL
 # expected=OK
-EMAIL;a@example.com;Прямая доставка
+INTERNAL;user@example.com;Резервная доставка
+# fail=INTERNAL,EMAIL
 # expected=FAIL
-EMAIL;+123;Короткий номер
+INTERNAL;user@example.com;Двойной отказ
+# fail=INTERNAL
+# expected=FAIL
+INTERNAL;u-100;Нет почтового адреса
+# expected=FAIL
+EMAIL;+79991112233;Телефон вместо почты

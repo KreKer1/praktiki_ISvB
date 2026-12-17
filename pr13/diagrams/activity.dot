@@ -1,16 +1,23 @@
-digraph Activity {
-    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
-    node [shape=box, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
-    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
-    s [label="Комната, начало, конец, now", shape=oval];
-    v [label="Конец позже начала?\nОт 15 минут до 4 часов?\nНачало не в прошлом?",shape=diamond];
-    err [label="Ошибка R1, R2 или R5"];
-    loop [label="Есть следующая бронь\nэтой комнаты?",shape=diamond];
-    cross [label="Интервалы пересекаются?",shape=diamond];
-    conflict [label="Ошибка R3 с номером брони"];
-    save [label="Сохранить и вернуть Booking"];
-    s -> v; v -> err [label="нет"]; v -> loop [label="да"];
-    loop -> cross [label="да"]; cross -> conflict [label="да"]; cross -> loop [label="нет"];
-    loop -> save [label="нет"];
-    subgraph cluster_short { label="addShortestBooking(room)"; q [label="Найти брони комнаты"]; m [label="Запомнить первую бронь\nминимальной длительности"]; r [label="Вернуть Optional"]; q -> m -> r; }
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.32, fontname="Arial", fontsize=14];
+ node [shape=box, style="rounded,filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
+
+ subgraph cluster_book {
+ label="Создание брони"; color="#A1B4C7"; margin=12;
+ s [label="Принять интервал и комнату",shape=oval, fillcolor="#E1F2EC"];
+ valid [label="Конец позже начала?\nОт 10 минут до 8 часов?\nНачало не в прошлом?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ fail [label="Отказ R1, R2 или R5"];
+ loop [label="Есть ещё бронь\nэтой комнаты?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ test [label="Есть пересечение?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ err [label="Отказ R3 с номером брони"]; save [label="Сохранить Booking",shape=oval, fillcolor="#E1F2EC"];
+ s -> valid; valid -> fail [label="нет"]; valid -> loop [label="да"]; loop -> test [label="да"]; loop -> save [label="нет"]; test -> err [label="да"]; test -> loop [label="нет"];
+ }
+ subgraph cluster_count {
+ label="Подсчёт за дату"; color="#A1B4C7"; margin=12;
+ q [label="Выбрать брони комнаты\ncount = 0",shape=oval, fillcolor="#E1F2EC"]; q1 [label="Есть запись?",shape=diamond, style=filled, fillcolor="#FFF4DC"];
+ date [label="Дата начала\nсовпала?",shape=diamond, style=filled, fillcolor="#FFF4DC"]; inc [label="Увеличить count"]; ret [label="Вернуть count",shape=oval, fillcolor="#E1F2EC"];
+ q -> q1; q1 -> date [label="да"]; q1 -> ret [label="нет"]; date -> inc [label="да"]; date -> q1 [label="нет"]; inc -> q1 [constraint=false];
+ }
+
 }

@@ -19,8 +19,8 @@ public class SelfCheck {
         }
     }
 
-    static int addEmailFallbackCount(NotificationResult result) {
-        if (result.details().startsWith(NotificationService.FALLBACK)) {
+    public static int addInternalFallbackCount(NotificationResult result) {
+        if (result.primary() != null && !result.primary().success() && result.fallback() != null) {
             return 1;
         }
         return 0;
@@ -30,29 +30,33 @@ public class SelfCheck {
         return new NotificationRequest(type, recipient, "Встреча");
     }
 
-    // Почтовый канал принимает адрес, но возвращает ошибку самой отправки.
+    // Подменяем только отправку. Проверки адресов остаются штатными.
     private static class TestFactory extends ChannelFactory {
+        int internalCalls;
         int emailCalls;
-        int smsCalls;
+        boolean failEmail;
 
         @Override
         public NotificationChannel get(ChannelType type) {
-            if (type == ChannelType.EMAIL) {
-                emailCalls++;
-                return new EmailChannel() {
-                    @Override
-                    public boolean supports(NotificationRequest request) {
-                        return true;
-                    }
-
+            if (type == ChannelType.INTERNAL) {
+                internalCalls++;
+                return new InternalChannel() {
                     @Override
                     public NotificationResult send(NotificationRequest request) {
-                        return new NotificationResult(false, "Сбой отправки");
+                        return new NotificationResult(false, "Сбой INTERNAL");
                     }
                 };
             }
-            if (type == ChannelType.SMS) {
-                smsCalls++;
+            if (type == ChannelType.EMAIL) {
+                emailCalls++;
+                if (failEmail) {
+                    return new EmailChannel() {
+                        @Override
+                        public NotificationResult send(NotificationRequest request) {
+                            return new NotificationResult(false, "Сбой EMAIL");
+                        }
+                    };
+                }
             }
             return super.get(type);
         }
@@ -89,26 +93,47 @@ public class SelfCheck {
 
         TestFactory fake = new TestFactory();
         NotificationService withFake = new NotificationService(fake);
-        NotificationResult retried = withFake.notify(request(ChannelType.EMAIL, "+79990000000"));
-        check("Подмена фабрики", fake.emailCalls == 1);
-        check("Успех SMS после отказа EMAIL", retried.success() && fake.smsCalls == 1);
-        NotificationResult failedRetry = withFake.notify(letter);
-        check("Неудача SMS без второго повтора", !failedRetry.success() && fake.smsCalls == 2 && fake.emailCalls == 2);
-        check("Прямая отправка без переключения", addEmailFallbackCount(direct) == 0);
-        int switches = addEmailFallbackCount(direct) + addEmailFallbackCount(retried) + addEmailFallbackCount(failedRetry);
+        NotificationRequest inbox = request(ChannelType.INTERNAL, "user@example.com");
+        NotificationResult noAddress = withFake.notify(request(ChannelType.INTERNAL, "  "));
+        check("Нет адреса — нет попыток", !noAddress.success() && fake.internalCalls == 0 && fake.emailCalls == 0);
+        NotificationResult normal = service.notify(inbox);
+        check("Успех INTERNAL без повтора", normal.success() && addInternalFallbackCount(normal) == 0);
+        NotificationResult retried = withFake.notify(inbox);
+        check("Зафиксирован отказ INTERNAL", retried.primary() != null && !retried.primary().success()
+                && retried.primary().details().equals("Сбой INTERNAL"));
+        check("Резервная почта сработала", retried.success() && retried.fallback().success()
+                && fake.internalCalls == 1 && fake.emailCalls == 1);
+        fake.failEmail = true;
+        NotificationResult failedRetry = withFake.notify(inbox);
+        check("Отказ обоих каналов", !failedRetry.success() && !failedRetry.fallback().success()
+                && failedRetry.fallback().details().equals("Сбой EMAIL"));
+        check("Ровно один повтор", fake.emailCalls == 2 && fake.internalCalls == 2);
+        check("Прямые отправки", addInternalFallbackCount(direct) + addInternalFallbackCount(normal)
+                + addInternalFallbackCount(invalid) == 0);
+        int switches = addInternalFallbackCount(direct) + addInternalFallbackCount(retried)
+                + addInternalFallbackCount(failedRetry);
         check("Два переключения в наборе", switches == 2);
-        check("Номер вместо EMAIL", service.notify(request(ChannelType.EMAIL, "+79990000000")).success());
+        check("Отказ EMAIL без повтора", !withFake.notify(letter).success() && fake.emailCalls == 3);
+        check("Телефон вместо EMAIL", !service.notify(request(ChannelType.EMAIL, "+79990000000")).success());
         check("Телефон с буквой", !sms.supports(request(ChannelType.SMS, "+7999000000x")));
+        NotificationResult badAddress = withFake.notify(request(ChannelType.INTERNAL, "u-100"));
+        check("Недопустимый резервный адрес", !badAddress.success()
+                && badAddress.fallback().details().equals("invalid recipient"));
     }
 
     private static void readCsv(Path path) throws IOException {
         int lineNumber = 0;
         int switches = 0;
         String expected = "";
+        String failure = "";
         NotificationService service = new NotificationService(new ChannelFactory());
         for (String line : Files.readAllLines(path)) {
             lineNumber++;
             line = line.trim();
+            if (line.startsWith("# fail=")) {
+                failure = line.substring(7);
+                continue;
+            }
             if (line.startsWith("# expected=")) {
                 expected = line.substring("# expected=".length());
                 continue;
@@ -122,8 +147,14 @@ public class SelfCheck {
             } else {
                 try {
                     ChannelType type = ChannelType.valueOf(fields[0]);
-                    NotificationResult result = service.notify(new NotificationRequest(type, fields[1], fields[2]));
-                    switches += addEmailFallbackCount(result);
+                    NotificationService current = service;
+                    if (!failure.isEmpty()) {
+                        TestFactory fake = new TestFactory();
+                        fake.failEmail = failure.equals("INTERNAL,EMAIL");
+                        current = new NotificationService(fake);
+                    }
+                    NotificationResult result = current.notify(new NotificationRequest(type, fields[1], fields[2]));
+                    switches += addInternalFallbackCount(result);
                     String status = "FAIL";
                     if (result.success()) {
                         status = "OK";
@@ -132,15 +163,16 @@ public class SelfCheck {
                     if (expected.isEmpty()) {
                         System.out.println(label);
                     } else {
-                        check(label, status.equals(expected));
+                        check(label, status.equals(expected) && (failure.isEmpty() || addInternalFallbackCount(result) == 1));
                     }
                 } catch (IllegalArgumentException error) {
                     check("CSV " + lineNumber + " — неизвестный канал: " + fields[0], false);
                 }
             }
             expected = "";
+            failure = "";
         }
-        System.out.println("Переключений EMAIL→SMS в CSV: " + switches);
+        System.out.println("Переключений INTERNAL→EMAIL в CSV: " + switches);
     }
 
     public static void main(String[] args) {

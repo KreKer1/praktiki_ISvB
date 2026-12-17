@@ -1,10 +1,12 @@
-digraph Classes {
-    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
-    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
-    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
-    data [label="{EmployeePerformance «record»|salary: double\lkpiPercent: double\lrating: int\lyears: int\l}"];
-    calc [label="{BonusCalculator|calculate(employee): double\l}"];
-    junit [label="{BonusCalculatorTest|boundaryAtEightyPercent(...)\lnegativeSalaryMustBeRejected()\lseniorityBoundary(...)\lrateCompositionTest()\laddFullBonusTest()\l}"];
-    self [label="{SelfCheck|unitTests()\lreadCsv(path)\lmain(args)\l}"];
-    {rank=same; junit; self} junit -> calc [label="JUnit 5"]; self -> calc [label="javac"]; calc -> data [label="читает"];
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.52, fontname="Arial", fontsize=14];
+ node [shape=record, style="filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
+
+ t [label="{BonusCalculatorTest|− calculator: BonusCalculator\l|boundaryAtEightyFivePercent(kpi, expected)\lnegativeSalaryMustBeRejected()\lratingBoundary(rating, expected)\lseniorityBoundary(years, expected)\lrateCompositionTest()\laddMaxCapTest(maxCap)\lrejectsInvalidCap(maxCap)\l}"];
+ s [label="{SelfCheck|+ main(args)\l− unitTests()\l− readCsv(path)\l− sameBonus(actual, expected)\l}"];
+ c [label="{BonusCalculator|+ calculate(employee): double\l+ calculate(employee, maxCap): double\l}",fillcolor="#E1F2EC"];
+ d [label="{«record» EmployeePerformance|salary: double\lkpiPercent: double\lrating: int\lyears: int\l}"];
+ t -> c [label="JUnit 5",style=dashed]; s -> c [label="примеры и CSV",style=dashed]; c -> d [label="читает",style=dashed];
+
 }

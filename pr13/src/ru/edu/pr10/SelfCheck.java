@@ -6,129 +6,289 @@ import java.nio.file.Path;
 import java.util.Scanner;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.LocalDate;
 
+// Проверки бронирования
 public class SelfCheck {
     private static int passed;
     private static int failed;
-
-    private static void check(String name, boolean correct) {
-        if (correct) {
-            passed++;
-            System.out.println("PASS " + name);
-        } else {
-            failed++;
-            System.out.println("FAIL " + name);
-        }
-    }
-
-    // Фиксированное «сейчас» для воспроизводимых примеров из методички.
     private static final LocalDateTime NOW = LocalDateTime.parse("2026-10-01T00:00");
 
-    private static boolean rejected(BookingService service, LocalDateTime start, LocalDateTime end, String rule) {
-        try {
-            service.book("Проверка", "А", start, end, NOW);
-            return false;
-        } catch (IllegalArgumentException error) {
-            return error.getMessage().startsWith(rule + ":");
+    // Успешная проверка
+    private static void pass(String name) {
+        passed++;
+        System.out.println("PASS " + name);
+    }
+
+    // Ошибка проверки
+    private static void fail(String name) {
+        failed++;
+        System.out.println("FAIL " + name);
+    }
+
+    // Сверка результата
+    private static void check(String name, boolean correct) {
+        if (correct) {
+            pass(name);
+        } else {
+            fail(name);
         }
     }
 
+    // Проверка брони
     private static void unitTests() {
         BookingRepository repo = new BookingRepository();
         BookingService service = new BookingService(repo);
-        LocalDateTime start = NOW.plusHours(1);
+        LocalDateTime start = NOW.withHour(10);
         LocalDateTime end = start.plusHours(1);
         Booking first = new Booking("Б1", "А", start, end);
-        check("Длительность записи", first.duration().toMinutes() == 60);
-        check("Поля записи", first.id().equals("Б1") && first.roomId().equals("А")
-                && first.start().equals(start) && first.end().equals(end));
-        check("Раздельные интервалы", !service.overlaps(first, end.plusHours(1), end.plusHours(2)));
-        check("Частичное пересечение", service.overlaps(first, start.plusMinutes(30), end.plusMinutes(30)));
-        check("Касание", !service.overlaps(first, end, end.plusHours(1)));
-        check("Вложение", service.overlaps(first, start.plusMinutes(10), end.minusMinutes(10)));
-        check("Свободная комната", service.isAvailable("А", start, end));
         repo.save(first);
-        check("Занятая комната", !service.isAvailable("А", start, end));
-        check("Проверка доступности не меняет список", repo.findByRoom("А").size() == 1);
-        Booking saved = service.book("Б2", "Б", start, end, NOW);
-        check("Сохранение брони", repo.findByRoom("Б").contains(saved));
-        check("Одинаковые границы", rejected(service, start, start, "R1"));
-        check("14 минут", rejected(service, start, start.plusMinutes(14), "R2"));
-        check("9 часов", rejected(service, start, start.plusHours(9), "R2"));
-        check("15 минут", service.book("Б3", "В", start, start.plusMinutes(15), NOW) != null);
-        check("Прежний максимум 8 часов", rejected(service, start, start.plusHours(8), "R2"));
-        check("Начало в прошлом", rejected(service, NOW.minusHours(1), NOW, "R5"));
-        check("Занятый интервал", rejected(service, start, end, "R3"));
-        check("Следующая бронь встык", service.book("Б4", "А", end, end.plusHours(1), NOW) != null);
 
-        check("Ровно 4 часа", service.book("Б5", "Г", start, start.plusHours(4), NOW) != null);
-        check("4 часа 1 минута", rejected(service, start, start.plusMinutes(241), "R2"));
-        check("В комнате нет броней", service.addShortestBooking("Пустая").isEmpty());
-        Booking shortOne = service.book("Б6", "А", end.plusHours(2), end.plusHours(2).plusMinutes(20), NOW);
-        service.book("Б7", "А", end.plusHours(3), end.plusHours(3).plusMinutes(20), NOW);
-        check("Первая из двух коротких", service.addShortestBooking("А").orElseThrow().equals(shortOne));
+        try {
+            check("Длительность записи", first.duration().toMinutes() == 60);
+        } catch (Exception error) {
+            fail("Длительность записи — " + error.getMessage());
+        }
 
-        LocalDateTime evening = NOW.plusHours(16);
-        Booking overnight = new Booking("Ночь", "Д", evening, NOW.plusDays(1));
-        check("Длительность через полночь — 480 минут", overnight.duration().toMinutes() == 480);
-        LocalDateTime later = evening.plusMinutes(15);
-        check("Исходное время не изменилось", later.getMinute() == 15 && evening.getMinute() == 0);
+        try {
+            boolean sameRoom = first.roomId().equals("А");
+            boolean sameTime = first.start().equals(start) && first.end().equals(end);
+            check("Поля записи", first.id().equals("Б1") && sameRoom && sameTime);
+        } catch (Exception error) {
+            fail("Поля записи — " + error.getMessage());
+        }
+
+        try {
+            boolean overlap = service.overlaps(first, end.plusHours(1), end.plusHours(2));
+            check("Раздельные интервалы", !overlap);
+        } catch (Exception error) {
+            fail("Раздельные интервалы — " + error.getMessage());
+        }
+
+        try {
+            boolean overlap = service.overlaps(first, start.plusMinutes(30), end.plusMinutes(30));
+            check("Частичное пересечение", overlap);
+        } catch (Exception error) {
+            fail("Частичное пересечение — " + error.getMessage());
+        }
+
+        try {
+            boolean overlap = service.overlaps(first, end, end.plusHours(1));
+            System.out.println("//--------------------------------------");
+            System.out.println("overlaps = " + overlap);
+            check("Касание", !overlap);
+        } catch (Exception error) {
+            fail("Касание — " + error.getMessage());
+        }
+
+        try {
+            boolean overlap = service.overlaps(first, start.plusMinutes(10), end.minusMinutes(10));
+            check("Вложение", overlap);
+        } catch (Exception error) {
+            fail("Вложение — " + error.getMessage());
+        }
+
+        try {
+            check("Свободная комната", service.isAvailable("Б", start, end));
+        } catch (Exception error) {
+            fail("Свободная комната — " + error.getMessage());
+        }
+
+        try {
+            check("Занятая комната", !service.isAvailable("А", start, end));
+        } catch (Exception error) {
+            fail("Занятая комната — " + error.getMessage());
+        }
+
+        try {
+            int before = repo.findByRoom("А").size();
+            service.isAvailable("А", start, end);
+            int after = repo.findByRoom("А").size();
+            check("Поиск не меняет список", before == after);
+        } catch (Exception error) {
+            fail("Поиск не меняет список — " + error.getMessage());
+        }
+
+        try {
+            Booking saved = service.book("Б2", "Б", start, end, NOW);
+            check("Сохранение брони", repo.findByRoom("Б").contains(saved));
+        } catch (Exception error) {
+            fail("Сохранение брони — " + error.getMessage());
+        }
+
+        try {
+            service.book("Тест", "В", start, start, NOW);
+            fail("Одинаковые границы — ошибки нет");
+        } catch (IllegalArgumentException error) {
+            check("Одинаковые границы", error.getMessage().startsWith("R1:"));
+        } catch (Exception error) {
+            fail("Одинаковые границы — " + error.getMessage());
+        }
+
+        try {
+            service.book("Тест", "В", start, start.plusMinutes(9), NOW);
+            fail("9 минут — ошибки нет");
+        } catch (IllegalArgumentException error) {
+            check("9 минут", error.getMessage().startsWith("R2:"));
+        } catch (Exception error) {
+            fail("9 минут — " + error.getMessage());
+        }
+
+        try {
+            service.book("Тест", "В", start, start.plusHours(9), NOW);
+            fail("9 часов — ошибки нет");
+        } catch (IllegalArgumentException error) {
+            check("9 часов", error.getMessage().startsWith("R2:"));
+        } catch (Exception error) {
+            fail("9 часов — " + error.getMessage());
+        }
+
+        try {
+            Booking saved = service.book("Тест", "В", start, start.plusMinutes(15), NOW);
+            check("15 минут", saved != null);
+        } catch (Exception error) {
+            fail("15 минут — " + error.getMessage());
+        }
+
+        try {
+            check("Ровно 8 часов", service.book("Б8", "Г", start, start.plusHours(8), NOW) != null);
+        } catch (Exception error) {
+            fail("Ровно 8 часов — " + error.getMessage());
+        }
+
+        try {
+            service.book("Тест", "Г", NOW.minusHours(1), NOW, NOW);
+            fail("Начало в прошлом — ошибки нет");
+        } catch (IllegalArgumentException error) {
+            check("Начало в прошлом", error.getMessage().startsWith("R5:"));
+        } catch (Exception error) {
+            fail("Начало в прошлом — " + error.getMessage());
+        }
+
+        try {
+            service.book("Тест", "А", start, end, NOW);
+            fail("Занятый интервал — ошибки нет");
+        } catch (IllegalArgumentException error) {
+            check("Занятый интервал", error.getMessage().startsWith("R3:"));
+        } catch (Exception error) {
+            fail("Занятый интервал — " + error.getMessage());
+        }
+
+        try {
+            Booking next = service.book("Б4", "А", end, end.plusHours(1), NOW);
+            check("Следующая бронь встык", next != null);
+        } catch (Exception error) {
+            fail("Следующая бронь встык — " + error.getMessage());
+        }
+
+        // Вариант 21
+        LocalDate day = NOW.toLocalDate();
+        LocalDateTime nine = NOW.plusHours(9);
+        try {
+            service.book("М1", "М", nine, nine.plusMinutes(10), NOW);
+            check("10 минут включительно", service.addBookingsCount("М", day) == 1);
+            service.book("М2", "М", nine.plusMinutes(10), nine.plusMinutes(24), NOW);
+            check("14 минут и касание", service.addBookingsCount("М", day) == 2);
+            service.book("Н1", "М", NOW.plusHours(23), NOW.plusHours(25), NOW);
+            check("Переход через полночь", service.addBookingsCount("М", day) == 3
+                    && service.addBookingsCount("М", day.plusDays(1)) == 0);
+            check("Другая комната", service.addBookingsCount("Г", day) == 1);
+            check("Нет записей", service.addBookingsCount("Нет", day) == 0);
+            check("Чтение без изменений", repo.findByRoom("М").size() == 3);
+        } catch (Exception error) {
+            fail("Подсчёт броней — " + error.getMessage());
+        }
+        for (long seconds : new long[]{599, 28801}) {
+            try {
+                service.book("Граница", "Свободная", nine, nine.plusSeconds(seconds), NOW);
+                fail("Принята неверная длительность " + seconds);
+            } catch (IllegalArgumentException error) {
+                check("R2, секунд: " + seconds, error.getMessage().equals(
+                        "R2: duration must be between 10 minutes and 8 hours"));
+            }
+        }
+
+        try {
+            LocalDateTime evening = NOW.plusHours(16);
+            Booking overnight = new Booking("Ночь", "Д", evening, NOW.plusDays(1));
+            check("Длительность через полночь — 480 минут", overnight.duration().toMinutes() == 480);
+        } catch (Exception error) {
+            fail("Длительность через полночь — 480 минут — " + error.getMessage());
+        }
+
+        try {
+            LocalDateTime evening = NOW.plusHours(16);
+            LocalDateTime later = evening.plusMinutes(15);
+            check("Исходное время не изменилось", later.getMinute() == 15 && evening.getMinute() == 0);
+        } catch (Exception error) {
+            fail("Исходное время не изменилось — " + error.getMessage());
+        }
     }
 
+    // Чтение файла
     private static void readCsv(Path path) throws IOException {
-        BookingService service = new BookingService(new BookingRepository());
-        int lineNumber = 0;
+        BookingRepository repo = new BookingRepository();
+        BookingService service = new BookingService(repo);
+        int row = 0;
         for (String line : Files.readAllLines(path)) {
-            lineNumber++;
+            row++;
             line = line.split("#", 2)[0].trim();
             if (line.isEmpty() || line.startsWith("room;")) {
                 continue;
             }
+            String label = "CSV " + row;
             String[] fields = line.split(";", -1);
             if (fields.length < 3 || fields.length > 4 || fields[0].isBlank()) {
-                check("CSV " + lineNumber + " — неверные поля", false);
+                fail(label + " — неверные поля");
                 continue;
             }
+
             String actual = "OK";
             try {
+                String room = fields[0];
                 LocalDateTime start = LocalDateTime.parse(fields[1]);
                 LocalDateTime end = LocalDateTime.parse(fields[2]);
-                service.book("CSV-" + lineNumber, fields[0], start, end, NOW);
+                service.book("CSV-" + row, room, start, end, NOW);
             } catch (DateTimeParseException error) {
-                check("CSV " + lineNumber + " — неверная дата", false);
+                fail(label + " — неверная дата");
                 continue;
             } catch (IllegalArgumentException error) {
                 actual = "FAIL";
                 System.out.println(error.getMessage());
             }
+
             if (fields.length == 4) {
-                check("CSV " + lineNumber + " — " + actual, actual.equals(fields[3]));
+                check(label + " — " + actual, actual.equals(fields[3]));
             } else {
-                System.out.println("CSV " + lineNumber + " — " + actual);
+                System.out.println(label + " — " + actual);
             }
         }
     }
 
+    // Запуск проверок
     public static void main(String[] args) {
         unitTests();
         System.out.println("Unit: PASS=" + passed + ", FAIL=" + failed);
-        String filename = "data/sample.csv";
-        if (args.length > 0 && args[0].equals("--interactive")) {
-            System.out.print("Путь к CSV: ");
-            Scanner input = new Scanner(System.in);
-            if (!input.hasNextLine()) {
-                System.out.println("Путь не введён");
-                System.exit(1);
-            }
-            filename = input.nextLine().trim();
-        } else if (args.length > 0) {
-            filename = args[0];
+
+        Path path = Path.of("data", "sample.csv");
+        if (!Files.exists(path)) {
+            path = Path.of("pr13", "data", "sample.csv");
         }
         try {
-            readCsv(Path.of(filename));
-        } catch (IOException | IllegalArgumentException error) {
-            check("Чтение файла " + filename + " (" + error.getMessage() + ")", false);
+            if (args.length > 0) {
+                if (args[0].equals("--interactive")) {
+                    System.out.print("Путь к CSV: ");
+                    Scanner input = new Scanner(System.in);
+                    path = Path.of(input.nextLine().trim());
+                } else {
+                    path = Path.of(args[0]);
+                }
+            }
+            readCsv(path);
+        } catch (Exception error) {
+            fail("Чтение CSV — " + error.getMessage());
         }
+
         System.out.println("Итого: PASS=" + passed + ", FAIL=" + failed);
         if (failed > 0) {
             System.exit(1);

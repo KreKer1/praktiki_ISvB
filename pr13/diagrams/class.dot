@@ -1,10 +1,12 @@
-digraph Classes {
-    graph [bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.35];
-    node [shape=record, fontname="Arial", fontsize=13, style=filled, fillcolor="#f4f7fb", color="#435675", margin="0.13,0.07"];
-    edge [fontname="Arial", fontsize=11, color="#526780", arrowsize=0.7];
-    booking [label="{Booking «record»|id, roomId: String\lstart, end: LocalDateTime\l|duration(): Duration\l}"];
-    repo [label="{BookingRepository|data: List\<Booking\>\l|save(booking)\lfindByRoom(room)\l}"];
-    service [label="{BookingService|repo: BookingRepository\lMIN_DURATION, MAX_DURATION\l|book(id, room, start, end, now)\lisAvailable(room, start, end)\lfindConflict(room, start, end)\loverlaps(booking, start, end)\laddShortestBooking(room)\l}"];
-    tests [label="{SelfCheck|unitTests()\lreadCsv(path)\lmain(args)\l}"];
-    tests -> service [style=dashed,label="проверяет"]; service -> repo [label="1"]; repo -> booking [label="0..*"];
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.29, ranksep=0.52, fontname="Arial", fontsize=14];
+ node [shape=record, style="filled", fontname="Arial", fontsize=14, margin="0.13,0.07", color="#3D5876", fillcolor="#F1F6FA"];
+ edge [fontname="Arial", fontsize=12, color="#3D5876", arrowsize=0.72];
+
+ t [label="{SelfCheck|+ main(args)\l− unitTests()\l− readCsv(path)\l}"];
+ s [label="{BookingService|− repo: BookingRepository\l− MIN_DURATION = 10 мин\l− MAX_DURATION = 8 ч\l|+ book(id, room, start, end, now): Booking\l+ isAvailable(room, start, end): boolean\l− findConflict(room, start, end): Booking\l~ overlaps(booking, start, end): boolean\l+ addBookingsCount(room, date): int\l}",fillcolor="#E1F2EC"];
+ r [label="{BookingRepository|− data: List\<Booking\>\l|+ save(booking): void\l+ findByRoom(room): List\<Booking\>\l}"];
+ b [label="{«record» Booking|id, roomId: String\lstart, end: LocalDateTime\l|+ duration(): Duration\l}"];
+ t -> s [style=dashed,label="проверяет"]; s -> r [label="запрашивает"]; r -> b [label="хранит 0..*"]; s -> b [style=dashed,label="создаёт"]; {rank=same;r;b}
+
 }

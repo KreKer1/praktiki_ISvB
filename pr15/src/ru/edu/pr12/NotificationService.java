@@ -1,7 +1,6 @@
 package ru.edu.pr12;
 
 public class NotificationService {
-    static final String FALLBACK = "EMAIL→SMS: ";
     private final ChannelFactory factory;
 
     public NotificationService(ChannelFactory factory) {
@@ -12,17 +11,20 @@ public class NotificationService {
         if (request == null || request.type() == null) {
             return new NotificationResult(false, "Не указан канал");
         }
+        if (request.recipient() == null || request.recipient().isBlank()) {
+            return new NotificationResult(false, "invalid recipient");
+        }
         if (request.message() == null || request.message().isBlank()) {
             return new NotificationResult(false, "Пустое сообщение");
         }
         NotificationResult first = tryChannel(request);
-        if (first.success() || request.type() != ChannelType.EMAIL) {
+        if (first.success() || request.type() != ChannelType.INTERNAL) {
             return first;
         }
         NotificationRequest retry = new NotificationRequest(
-                ChannelType.SMS, request.recipient(), request.message());
+                ChannelType.EMAIL, request.recipient(), request.message());
         NotificationResult second = tryChannel(retry);
-        return new NotificationResult(second.success(), FALLBACK + second.details());
+        return NotificationResult.internalFallback(first, second);
     }
 
     private NotificationResult tryChannel(NotificationRequest request) {
